@@ -2,6 +2,12 @@ export function isEligibleDiaryAccount(account: { role: string; status: string }
   return account.status === "ACTIVE" && (account.role === "CUSTOMER" || account.role === "DISTRIBUTOR");
 }
 
+export function indianMobileInput(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  const hasCountryCode = value.trimStart().startsWith("+91") || (digits.startsWith("91") && digits.length > 10);
+  return (hasCountryCode ? digits.slice(2) : digits).slice(0, 10);
+}
+
 export function normalizePhone(phone: string): string | null {
   const digits = phone.replace(/[\s()+-]/g, "");
   const mobile = digits.startsWith("91") && digits.length === 12 ? digits.slice(2) : digits;

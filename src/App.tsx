@@ -3,7 +3,7 @@ import {
   clearSession, currentAccount, getEntries, getSummary, logout, readSession, requestCode,
   saveSession, verifyCode, type DiaryRole, type Entry, type Session, type Summary,
 } from "./api";
-import { formatInr, isEligibleDiaryAccount, normalizePhone } from "./diary";
+import { formatInr, indianMobileInput, isEligibleDiaryAccount, normalizePhone } from "./diary";
 
 type View = "loading" | "login" | "code" | "ledger";
 const dateTime = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
@@ -29,6 +29,7 @@ export function App() {
   const [totalPages, setTotalPages] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const isDistributor = summary?.account.role === "DISTRIBUTOR";
 
   const loadLedger = useCallback(async (token: string, nextPage = 1) => {
     const [nextSummary, nextEntries] = await Promise.all([getSummary(token), getEntries(token, nextPage)]);
@@ -126,7 +127,7 @@ export function App() {
             <option value="CUSTOMER">Customer</option><option value="DISTRIBUTOR">Distributor</option>
           </select>
           <label className="field-label" htmlFor="phone">Mobile number</label>
-          <div className="phone-field"><span>+91</span><input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={phoneInput} onChange={(event) => setPhoneInput(event.target.value)} required /></div>
+          <div className="phone-field"><input id="phone" type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" title="Enter a 10-digit mobile number" placeholder="9876543210" value={phoneInput} onChange={(event) => setPhoneInput(indianMobileInput(event.target.value))} required /></div>
           {error && <ErrorNote message={error} />}
           <button className="primary-button" disabled={busy}>{busy ? "Sending code…" : "Send sign-in code"}<Arrow /></button>
         </form> : <form onSubmit={confirmCode}>
@@ -141,12 +142,12 @@ export function App() {
       </section>
     </main>}
     {view === "ledger" && summary && <main className="ledger-layout">
-      <div className="ledger-heading"><div><div className="section-kicker"><span className="kicker-line" /> PERSONAL CASH RECORD</div><h1>Cash record</h1><p>For {summary.account.name || summary.account.phone || "your account"} · Updated when entries are approved</p></div><div className="read-only">READ ONLY <span aria-hidden="true">↗</span></div></div>
-      <section className="total-panel" aria-labelledby="total-heading"><div><div className="eyebrow" id="total-heading">TOTAL APPROVED CASH ENTRIES</div><div className="total-amount">{formatInr(summary.approvedTotal)}</div><p>From {summary.approvedEntryCount} approved {summary.approvedEntryCount === 1 ? "entry" : "entries"}. Pending and rejected records are excluded.</p></div><div className="total-glyph" aria-hidden="true"><span>₹</span><span>✓</span></div></section>
-      <div className="content-grid"><section className="entries-section" aria-labelledby="entries-heading"><div className="section-head"><div><div className="eyebrow">YOUR HISTORY</div><h2 id="entries-heading">Approved entries</h2></div><span className="ist-badge">Dates shown in IST</span></div>
-        {entries.length === 0 ? <div className="empty-state"><div className="empty-icon" aria-hidden="true">↗</div><h3>No approved entries yet</h3><p>Once an entry is approved, it will appear here and be included in your total.</p></div> : <ol className="entry-list">{entries.map((entry) => <li className="entry" key={entry.id}><div className="entry-date"><span>{dateTime.format(new Date(entry.cashReceivedAt))}</span><small>CASH RECEIVED</small></div><div className="entry-detail"><strong>{entry.notes || "Cash received"}</strong><span>Ref. {entry.referenceCode}</span></div><div className="entry-amount">{formatInr(entry.amount)}</div></li>)}</ol>}
+      <div className="ledger-heading"><div><div className="section-kicker"><span className="kicker-line" /> {isDistributor ? "CUSTOMER COLLECTIONS" : "PERSONAL CASH RECORD"}</div><h1>{isDistributor ? "Collection record" : "Cash record"}</h1><p>For {summary.account.name || summary.account.phone || "your account"} · Updated when entries are reviewed</p></div><div className="read-only">READ ONLY <span aria-hidden="true">↗</span></div></div>
+      <section className="total-panel" aria-labelledby="total-heading"><div><div className="eyebrow" id="total-heading">{isDistributor ? "TOTAL APPROVED CUSTOMER COLLECTIONS" : "TOTAL APPROVED CASH ENTRIES"}</div><div className="total-amount">{formatInr(summary.approvedTotal)}</div><p>From {summary.approvedEntryCount} approved {summary.approvedEntryCount === 1 ? "entry" : "entries"}. Pending, rejected, and reversed records are excluded.</p></div><div className="total-glyph" aria-hidden="true"><span>₹</span><span>✓</span></div></section>
+      <div className="content-grid"><section className="entries-section" aria-labelledby="entries-heading"><div className="section-head"><div><div className="eyebrow">YOUR HISTORY</div><h2 id="entries-heading">{isDistributor ? "Customer submissions" : "Entry history"}</h2></div><span className="ist-badge">Dates shown in IST</span></div>
+        {entries.length === 0 ? <div className="empty-state"><div className="empty-icon" aria-hidden="true">↗</div><h3>No entries yet</h3><p>{isDistributor ? "Your customer submissions will appear here." : "Approved cash entries and any later corrections will appear here."}</p></div> : <ol className="entry-list">{entries.map((entry) => <li className={`entry${entry.status === "REVERSED" ? " entry--reversed" : ""}`} key={entry.id}><div className="entry-date"><span>{dateTime.format(new Date(entry.cashReceivedAt))}</span><small>CASH RECEIVED</small></div><div className="entry-detail"><strong>{isDistributor ? entry.customer.name || entry.customer.phone || "Customer" : entry.notes || "Cash received"}</strong>{isDistributor && entry.notes && <span>{entry.notes}</span>}<span>Ref. {entry.referenceCode}</span>{entry.reason && <span className="entry-reversal">{entry.status === "REVERSED" ? "Reversed" : "Rejected"}: {entry.reason}. Excluded from approved total.</span>}</div><div className="entry-amount">{formatInr(entry.amount)}<small>{entry.status.charAt(0) + entry.status.slice(1).toLowerCase()}</small></div></li>)}</ol>}
         {page < totalPages && <button className="more-button" onClick={loadMore} disabled={busy}>{busy ? "Loading…" : "Load more entries"}<Arrow /></button>}{error && <ErrorNote message={error} />}
-      </section><aside className="reference-card"><div className="eyebrow">REFERENCE INFORMATION</div><h2>Plan reference</h2><div className="reference-value">{formatInr(summary.plan.monthlyReferenceAmount)} <span>/ month</span></div><p>{summary.plan.description}</p><div className="reference-divider" /><div className="reference-row"><span>Reference period</span><strong>{summary.plan.durationMonths / 12} years</strong></div><p className="reference-note">This reference does not record a payment, request a payment, or promise a return. Your cash record is the approved entries shown here.</p></aside></div>
+      </section><aside className="reference-card"><div className="eyebrow">REFERENCE INFORMATION</div><h2>Plan reference</h2><div className="reference-value">{formatInr(summary.plan.monthlyReferenceAmount)} <span>/ month</span></div><p>{summary.plan.description}</p><div className="reference-divider" /><div className="reference-row"><span>Reference period</span><strong>{summary.plan.durationMonths / 12} years</strong></div><p className="reference-note">This reference does not record a payment, request a payment, or promise a return. {isDistributor ? "Your approved total covers only customer submissions you recorded." : "Your cash record is the approved entries shown here."}</p></aside></div>
     </main>}
     <footer className="footer"><span>NexaShopping Diary</span><span>Cash entry records · India Standard Time</span></footer>
   </div>;

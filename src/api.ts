@@ -19,11 +19,14 @@ export type Summary = {
 export type Entry = {
   id: string;
   referenceCode: string;
+  customer: { id: string; name: string | null; phone: string | null };
   amount: string;
   currency: "INR";
   cashReceivedAt: string;
-  approvedAt: string;
+  approvedAt: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "REVERSED";
   notes: string | null;
+  reason: string | null;
 };
 export type EntryPage = { entries: Entry[]; meta: { page: number; limit: number; total: number; totalPages: number } };
 
