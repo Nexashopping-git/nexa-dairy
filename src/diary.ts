@@ -2,6 +2,10 @@ export function isEligibleDiaryAccount(account: { role: string; status: string }
   return account.status === "ACTIVE" && (account.role === "CUSTOMER" || account.role === "DISTRIBUTOR");
 }
 
+export function needsProfilePrompt(account: { role: string; name: string | null; phone: string | null; email: string | null; emailVerified: boolean }): boolean {
+  return !account.name?.trim() || !account.phone || !account.email || (account.role === "CUSTOMER" && !account.emailVerified);
+}
+
 export function indianMobileInput(value: string): string {
   const digits = value.replace(/\D/g, "");
   const hasCountryCode = value.trimStart().startsWith("+91") || (digits.startsWith("91") && digits.length > 10);

@@ -5,6 +5,8 @@ export type Account = {
   id: string;
   name: string | null;
   phone: string | null;
+  email: string | null;
+  emailVerified: boolean;
   role: string;
   status: string;
 };
@@ -14,6 +16,7 @@ export type Summary = {
   approvedTotal: string;
   currency: "INR";
   approvedEntryCount: number;
+  collection: { installmentNumber: number; nextDueAt: string; status: "UPCOMING" | "MISSED" | "PENDING_REVIEW" } | null;
   plan: { monthlyReferenceAmount: string; durationMonths: number; currency: "INR"; description: string };
 };
 export type Entry = {
@@ -68,6 +71,22 @@ export async function verifyCode(phone: string, role: DiaryRole, otp: string): P
 export async function currentAccount(token: string): Promise<Account> {
   const response = await request<{ account: Account }>("/api/v1/auth/me", {}, token);
   return response.data.account;
+}
+
+export async function updateCustomerName(token: string, name: string): Promise<void> {
+  await request("/api/v1/customer/profile", { method: "PATCH", body: JSON.stringify({ name }) }, token);
+}
+
+export async function updateDistributorName(token: string, accountId: string, name: string): Promise<void> {
+  await request(`/api/v1/accounts/${encodeURIComponent(accountId)}`, { method: "PATCH", body: JSON.stringify({ name }) }, token);
+}
+
+export async function requestEmailVerification(token: string, email: string): Promise<void> {
+  await request("/api/v1/diary/me/email-verification", { method: "POST", body: JSON.stringify({ email }) }, token);
+}
+
+export async function verifyEmailAddress(token: string): Promise<void> {
+  await request("/api/v1/diary/email/verify", { method: "POST", body: JSON.stringify({ token }) });
 }
 
 export async function getSummary(token: string): Promise<Summary> {
