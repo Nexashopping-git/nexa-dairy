@@ -1,6 +1,5 @@
 const API_BASE = (import.meta.env?.VITE_API_URL || "http://localhost:8787").replace(/\/$/, "");
 
-export type DiaryRole = "CUSTOMER" | "DISTRIBUTOR";
 export type Account = {
   id: string;
   name: string | null;
@@ -16,6 +15,7 @@ export type Summary = {
   approvedTotal: string;
   currency: "INR";
   approvedEntryCount: number;
+  monthlyTrend?: { month: string; approvedAmount: string; approvedCount: number }[];
   collection: { installmentNumber: number; nextDueAt: string; status: "UPCOMING" | "MISSED" | "PENDING_REVIEW" } | null;
   plan: { monthlyReferenceAmount: string; durationMonths: number; currency: "INR"; description: string };
 };
@@ -23,6 +23,7 @@ export type Entry = {
   id: string;
   referenceCode: string;
   customer: { id: string; name: string | null; phone: string | null };
+  collectorDistributor: { id: string; name: string | null; phone: string | null } | null;
   amount: string;
   currency: "INR";
   cashReceivedAt: string;
@@ -59,12 +60,12 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
   return (await response.json()) as Envelope<T>;
 }
 
-export async function requestCode(phone: string, role: DiaryRole): Promise<void> {
-  await request("/api/v1/auth/diary/otp/request", { method: "POST", body: JSON.stringify({ phone, role }) });
+export async function requestCode(phone: string): Promise<void> {
+  await request("/api/v1/auth/diary/otp/request", { method: "POST", body: JSON.stringify({ phone }) });
 }
 
-export async function verifyCode(phone: string, role: DiaryRole, otp: string): Promise<Session> {
-  const response = await request<Session>("/api/v1/auth/diary/otp/verify", { method: "POST", body: JSON.stringify({ phone, role, otp }) });
+export async function verifyCode(phone: string, otp: string): Promise<Session> {
+  const response = await request<Session>("/api/v1/auth/diary/otp/verify", { method: "POST", body: JSON.stringify({ phone, otp }) });
   return response.data;
 }
 
@@ -95,8 +96,24 @@ export async function getSummary(token: string): Promise<Summary> {
 }
 
 export async function getEntries(token: string, page: number): Promise<EntryPage> {
-  const response = await request<{ entries: Entry[] }>(`/api/v1/diary/me/entries?page=${page}&limit=20`, {}, token);
-  return { entries: response.data.entries, meta: response.meta ?? { page, limit: 20, total: response.data.entries.length, totalPages: page } };
+  const response = await request<{ entries: Entry[] }>(`/api/v1/diary/me/entries?page=${page}&limit=10`, {}, token);
+  return { entries: response.data.entries, meta: response.meta ?? { page, limit: 10, total: response.data.entries.length, totalPages: page } };
+}
+
+export async function downloadLedgerPdf(token: string): Promise<void> {
+  const response = await fetch(`${API_BASE}/api/v1/diary/me/ledger.pdf`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) {
+    if (response.status === 401) throw new Error("Your session has expired. Sign in again.");
+    throw new Error("Could not download the diary ledger. Please try again.");
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `nexa-diary-ledger-${new Date().toISOString().slice(0, 10)}.pdf`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 export async function logout(token: string): Promise<void> {

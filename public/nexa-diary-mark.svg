@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">NexaShopping Diary</title>
+  <desc id="desc">An open diary with a gold savings coin on a violet tile</desc>
+  <defs>
+    <linearGradient id="tile" x1="5" y1="4" x2="57" y2="61" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A66CF0"/>
+      <stop offset=".52" stop-color="#783DCE"/>
+      <stop offset="1" stop-color="#5526A8"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="40" y1="8" x2="54" y2="24" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE8AC"/>
+      <stop offset="1" stop-color="#F0B955"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#tile)"/>
+  <path d="M13 19.5c7-2.8 13.7-2 19 2.4v26.5c-5.3-4.4-12-5.2-19-2.4V19.5Z" fill="#FFFDFE"/>
+  <path d="M51 19.5c-7-2.8-13.7-2-19 2.4v26.5c5.3-4.4 12-5.2 19-2.4V19.5Z" fill="#E9DEFF"/>
+  <path d="M32 21.9v26.5" stroke="#C7A4F1" stroke-width="2" stroke-linecap="round"/>
+  <path d="M19 27.5c2.9-.4 5.2 0 7.3 1.1M19 33c2.9-.4 5.2 0 7.3 1.1M38 29c2.1-1.2 4.5-1.5 7.3-1.1M38 34.5c2.1-1.2 4.5-1.5 7.3-1.1" stroke="#B694E5" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="48" cy="16" r="9" fill="#5A2DA6"/>
+  <circle cx="48" cy="16" r="7.5" fill="url(#coin)"/>
+  <path d="M45.4 13.2h5.2M45.4 15.4h5.2M46.2 13.2c3.7 0 3.9 4.3-.3 4.3l3.7 3.6" stroke="#8B531B" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
